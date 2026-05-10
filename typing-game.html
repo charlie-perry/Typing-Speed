@@ -1,0 +1,591 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Typing Speed</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #ffffff;
+    --bg2: #f5f5f4;
+    --bg3: #eeede9;
+    --text: #1a1a18;
+    --text2: #6b6b67;
+    --text3: #a8a8a3;
+    --border: rgba(0,0,0,0.1);
+    --border2: rgba(0,0,0,0.18);
+    --blue: #2563eb;
+    --blue-bg: #eff6ff;
+    --green: #16a34a;
+    --green-bg: #f0fdf4;
+    --red: #dc2626;
+    --red-bg: #fef2f2;
+    --amber-bg: #fffbeb;
+    --radius: 10px;
+    --radius-lg: 14px;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #1c1c1a;
+      --bg2: #252523;
+      --bg3: #2e2e2b;
+      --text: #e8e8e3;
+      --text2: #9a9a94;
+      --text3: #5a5a56;
+      --border: rgba(255,255,255,0.08);
+      --border2: rgba(255,255,255,0.15);
+      --blue: #60a5fa;
+      --blue-bg: #1e3a5f;
+      --green: #4ade80;
+      --green-bg: #14301f;
+      --red: #f87171;
+      --red-bg: #3b1414;
+      --amber-bg: #2d2000;
+    }
+  }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 1.5rem;
+  }
+
+  .container {
+    width: 100%;
+    max-width: 680px;
+  }
+
+  .screen { display: none; }
+  .screen.active { display: block; }
+
+  h1 {
+    font-size: 22px;
+    font-weight: 500;
+    color: var(--text);
+    margin-bottom: 6px;
+  }
+
+  .sub {
+    font-size: 14px;
+    color: var(--text2);
+    margin-bottom: 1.75rem;
+  }
+
+  .level-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    margin-bottom: 1.75rem;
+  }
+
+  .level-card {
+    background: var(--bg);
+    border: 0.5px solid var(--border2);
+    border-radius: var(--radius-lg);
+    padding: 1.1rem 1rem;
+    cursor: pointer;
+    transition: border-color .15s, background .15s;
+  }
+
+  .level-card:hover { background: var(--bg2); }
+
+  .level-card.selected {
+    border: 2px solid var(--blue);
+    background: var(--blue-bg);
+  }
+
+  .level-card.selected .lname { color: var(--blue); }
+
+  .lname {
+    font-size: 15px;
+    font-weight: 500;
+    color: var(--text);
+    margin-bottom: 3px;
+  }
+
+  .ldesc {
+    font-size: 12px;
+    color: var(--text2);
+    margin-bottom: 6px;
+  }
+
+  .lmeta {
+    font-size: 11px;
+    color: var(--text3);
+  }
+
+  .btn-row {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+  }
+
+  button {
+    font-family: inherit;
+    font-size: 14px;
+    padding: .55rem 1.4rem;
+    border-radius: var(--radius);
+    border: 0.5px solid var(--border2);
+    background: transparent;
+    color: var(--text);
+    cursor: pointer;
+    transition: background .12s, opacity .12s;
+  }
+
+  button:hover { background: var(--bg2); }
+  button:active { transform: scale(0.98); }
+
+  button.primary {
+    background: var(--text);
+    color: var(--bg);
+    border-color: var(--text);
+  }
+
+  button.primary:hover { opacity: 0.85; }
+
+  .hint {
+    font-size: 12px;
+    color: var(--text3);
+    margin-top: .9rem;
+  }
+
+  /* ── Game screen ── */
+  .stats-row {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin-bottom: 1rem;
+  }
+
+  .stat {
+    background: var(--bg2);
+    border-radius: var(--radius);
+    padding: .7rem .8rem;
+    text-align: center;
+  }
+
+  .stat-val {
+    font-size: 24px;
+    font-weight: 500;
+    color: var(--text);
+    line-height: 1.2;
+  }
+
+  .stat-lbl {
+    font-size: 11px;
+    color: var(--text3);
+    margin-top: 2px;
+  }
+
+  .timer-wrap {
+    height: 3px;
+    background: var(--border);
+    border-radius: 2px;
+    margin-bottom: 1rem;
+    overflow: hidden;
+  }
+
+  #timer-bar {
+    height: 3px;
+    background: var(--blue);
+    border-radius: 2px;
+    width: 100%;
+    transition: width .1s linear, background .3s;
+  }
+
+  #timer-bar.warn { background: #f59e0b; }
+  #timer-bar.danger { background: var(--red); }
+
+  .word-display {
+    background: var(--bg2);
+    border-radius: var(--radius-lg);
+    padding: 1.25rem 1.5rem;
+    line-height: 2.1;
+    font-size: 18px;
+    min-height: 116px;
+    margin-bottom: .9rem;
+    word-break: break-word;
+    user-select: none;
+    overflow: hidden;
+  }
+
+  .w { color: var(--text3); padding: 1px 2px; border-radius: 3px; }
+  .w.active { color: var(--text); background: var(--amber-bg); }
+  .w.correct { color: var(--green); }
+  .w.wrong { color: var(--red); text-decoration: underline; text-decoration-style: wavy; }
+  .w.wrong.active { background: var(--red-bg); }
+
+  #type-input {
+    width: 100%;
+    font-size: 16px;
+    font-family: 'SF Mono', 'Fira Code', 'Cascadia Code', monospace;
+    padding: .65rem 1rem;
+    border: 0.5px solid var(--border2);
+    border-radius: var(--radius);
+    background: var(--bg);
+    color: var(--text);
+    outline: none;
+    transition: border-color .15s, box-shadow .15s;
+  }
+
+  #type-input:focus {
+    border-color: var(--blue);
+    box-shadow: 0 0 0 3px rgba(37,99,235,.12);
+  }
+
+  #type-input:disabled {
+    background: var(--bg2);
+    color: var(--text3);
+    cursor: not-allowed;
+  }
+
+  /* ── Result screen ── */
+  .result-hero {
+    background: var(--bg2);
+    border-radius: var(--radius-lg);
+    padding: 2rem;
+    text-align: center;
+    margin: 1.5rem 0 1rem;
+  }
+
+  .result-wpm {
+    font-size: 56px;
+    font-weight: 500;
+    color: var(--text);
+    line-height: 1;
+  }
+
+  .result-label {
+    font-size: 14px;
+    color: var(--text2);
+    margin-top: 6px;
+  }
+
+  .result-row {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin-bottom: 1.5rem;
+  }
+
+  .result-card {
+    background: var(--bg2);
+    border-radius: var(--radius);
+    padding: 1rem;
+    text-align: center;
+  }
+
+  .result-card .val {
+    font-size: 22px;
+    font-weight: 500;
+    color: var(--text);
+  }
+
+  .result-card .lbl {
+    font-size: 11px;
+    color: var(--text3);
+    margin-top: 3px;
+  }
+
+  .rank-badge {
+    display: inline-block;
+    font-size: 13px;
+    font-weight: 500;
+    padding: 4px 14px;
+    border-radius: 20px;
+    margin-top: 10px;
+  }
+
+  @media (max-width: 500px) {
+    .level-grid { grid-template-columns: 1fr; }
+    .result-row { grid-template-columns: 1fr 1fr; }
+    .result-wpm { font-size: 44px; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <!-- Menu -->
+  <div id="menu-screen" class="screen active">
+    <h1>Typing Speed</h1>
+    <p class="sub">Pick a difficulty and see how fast you can type.<br>Open source web game created by <b>Charlie Perry.</b></br></p>
+    <div class="level-grid">
+      <div class="level-card selected" data-level="easy">
+        <div class="lname">Easy</div>
+        <div class="ldesc">Common everyday words</div>
+        <div class="lmeta">60 s &middot; short words</div>
+      </div>
+      <div class="level-card" data-level="medium">
+        <div class="lname">Medium</div>
+        <div class="ldesc">Mixed vocabulary</div>
+        <div class="lmeta">45 s &middot; varied words</div>
+      </div>
+      <div class="level-card" data-level="hard">
+        <div class="lname">Hard</div>
+        <div class="ldesc">Long &amp; technical words</div>
+        <div class="lmeta">30 s &middot; tough words</div>
+      </div>
+    </div>
+    <div class="btn-row">
+      <button class="primary" id="start-btn">Start typing</button>
+    </div>
+    <p class="hint">Inspired by Monkeytype &middot; Typeracer &middot; 10FastFingers</p>
+  </div>
+
+  <!-- Game -->
+  <div id="game-screen" class="screen">
+    <div class="stats-row">
+      <div class="stat"><div class="stat-val" id="s-wpm">0</div><div class="stat-lbl">wpm</div></div>
+      <div class="stat"><div class="stat-val" id="s-acc">100%</div><div class="stat-lbl">accuracy</div></div>
+      <div class="stat"><div class="stat-val" id="s-time">60</div><div class="stat-lbl">seconds</div></div>
+    </div>
+    <div class="timer-wrap"><div id="timer-bar"></div></div>
+    <div class="word-display" id="word-display"></div>
+    <input id="type-input" type="text" placeholder="Start typing to begin…"
+      autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
+    <p class="hint" id="game-hint" style="margin-top:.7rem">Space or Enter to confirm a word &middot; Backspace on empty to go back</p>
+  </div>
+
+  <!-- Result -->
+  <div id="result-screen" class="screen">
+    <h1>Round complete</h1>
+    <div class="result-hero">
+      <div class="result-wpm" id="r-wpm">—</div>
+      <div class="result-label">words per minute</div>
+      <div id="r-rank" class="rank-badge"></div>
+    </div>
+    <div class="result-row">
+      <div class="result-card"><div class="val" id="r-acc">—</div><div class="lbl">accuracy</div></div>
+      <div class="result-card"><div class="val" id="r-correct">—</div><div class="lbl">correct words</div></div>
+      <div class="result-card"><div class="val" id="r-wrong">—</div><div class="lbl">wrong words</div></div>
+    </div>
+    <div class="btn-row">
+      <button class="primary" id="retry-btn">Try again</button>
+      <button id="menu-btn">Change level</button>
+    </div>
+  </div>
+
+</div>
+<script>
+const LEVELS = {
+  easy: {
+    time: 60,
+    words: ["the","and","for","are","but","not","you","all","can","her","was","one","our","out","day","get","has","him","his","how","man","new","now","old","see","two","way","who","its","let","put","say","she","too","use","cat","dog","sun","run","car","big","red","hot","sat","bed","cup","got","hat","map","top","lip","fit","bat","end","air","age","box","far","few","key","leg","lot","low","off","oil","own","pay","raw","row","set","six","ten","war","won","bay","bay","bob","bug","bun","bus","buy","cab","can","cap","cod","cog","cop","cow","cry","cub","cut","dab","dam","den","dew","did","dig","dim","dip","dot","dry","dub","dug","ear","eat","eel","egg","elf","elm","emu","era","eve","ewe","eye","fad"]
+  },
+  medium: {
+    time: 45,
+    words: ["about","after","again","could","every","first","found","great","house","large","learn","never","other","place","plant","point","right","small","sound","spell","still","study","their","there","these","thing","think","three","water","where","which","world","would","write","years","above","below","earth","light","often","until","under","young","story","began","bring","close","comes","eight","front","carry","clean","final","given","hands","heard","items","known","lives","might","money","moved","north","paper","parts","river","since","south","stand","start","state","stop","table","those","times","today","tried","using","watch","while","white","whole","women","words","works","earth","group","music","night","ocean","order","power","press","sense","share","side","space","speak","speed","stand","state","voice","wind","along","among","asked","basic","began","black","blood","board","break","built","cause","check","chief","child","clear","color"]
+  },
+  hard: {
+    time: 30,
+    words: ["abstract","acknowledge","algorithm","amphibian","anniversary","architecture","bureaucracy","catastrophe","collaborative","consequently","contemplate","contradiction","correlate","curiosity","deliberately","deteriorate","differentiate","diplomatic","eccentricity","embarrassment","entrepreneurial","equilibrium","exaggerate","exceptionally","extraordinary","fluctuating","governance","hippopotamus","hypothetical","immediately","infrastructure","intellectual","investigation","juxtaposition","kaleidoscope","knowledgeable","luminescence","maintenance","manufacturing","mediterranean","metamorphosis","miscellaneous","necessarily","nevertheless","nomenclature","occasionally","overwhelming","paraphernalia","perseverance","phenomenon","philosophical","predominantly","professionalism","quintessential","reciprocity","rhythmically","simultaneous","sophisticated","spontaneously","straightforward","subconsciously","substantiate","technological","temperamental","transformation","transparency","unconventional","unambiguous","unprecedented","vulnerability","wholeheartedly","worcestershire","xylophone","acknowledge","bureaucratic","conscientious","czechoslovakia","deoxyribonucleic","electromagnetic","fluorescent","gastrointestinal","hallucination","incomprehensible"]
+  }
+};
+
+const RANKS = [
+  { min: 0,   label: "Keep practising",  bg: "#f1efe8", color: "#5f5e5a" },
+  { min: 20,  label: "Getting there",    bg: "#e1f5ee", color: "#085041" },
+  { min: 40,  label: "Solid typist",     bg: "#e6f1fb", color: "#0c447c" },
+  { min: 60,  label: "Fast fingers",     bg: "#eeedfe", color: "#3c3489" },
+  { min: 80,  label: "Impressive",       bg: "#faeeda", color: "#633806" },
+  { min: 100, label: "Speed demon",      bg: "#fcebeb", color: "#791f1f" },
+  { min: 130, label: "Elite typist",     bg: "#1a1a18", color: "#e8e8e3" },
+];
+
+let level = "easy";
+let words = [], current = 0, correct = 0, wrong = 0;
+let started = false, finished = false;
+let timeLeft = 60, totalTime = 60;
+let timerInterval = null;
+
+function show(id) {
+  document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
+  document.getElementById(id + "-screen").classList.add("active");
+}
+
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function buildWordList() {
+  const src = LEVELS[level].words;
+  const shuffled = shuffle(src);
+  // Repeat to fill ~60 words minimum
+  while (shuffled.length < 60) shuffled.push(...shuffle(src));
+  return shuffled.slice(0, 70);
+}
+
+function renderWords() {
+  const d = document.getElementById("word-display");
+  d.innerHTML = words.map((w, i) => {
+    let cls = "w";
+    if (i < current) cls += " correct";
+    else if (i === current) cls += " active";
+    return `<span class="${cls}" id="w${i}">${w}</span> `;
+  }).join("");
+}
+
+function scrollToCurrent() {
+  const el = document.getElementById("w" + current);
+  if (el) el.scrollIntoView({ block: "nearest", behavior: "smooth" });
+}
+
+function updateStats() {
+  const elapsed = totalTime - timeLeft;
+  const wpm = elapsed > 0 ? Math.round((correct / elapsed) * 60) : 0;
+  const total = correct + wrong;
+  const acc = total > 0 ? Math.round((correct / total) * 100) : 100;
+
+  document.getElementById("s-wpm").textContent = wpm;
+  document.getElementById("s-acc").textContent = acc + "%";
+  document.getElementById("s-time").textContent = timeLeft;
+
+  const pct = (timeLeft / totalTime) * 100;
+  const bar = document.getElementById("timer-bar");
+  bar.style.width = pct + "%";
+  bar.className = pct < 20 ? "danger" : pct < 40 ? "warn" : "";
+}
+
+function startTimer() {
+  timerInterval = setInterval(() => {
+    timeLeft--;
+    updateStats();
+    if (timeLeft <= 0) endGame();
+  }, 1000);
+}
+
+function endGame() {
+  if (finished) return;
+  finished = true;
+  clearInterval(timerInterval);
+
+  const inp = document.getElementById("type-input");
+  inp.disabled = true;
+
+  const wpm = Math.round((correct / totalTime) * 60);
+  const total = correct + wrong;
+  const acc = total > 0 ? Math.round((correct / total) * 100) : 100;
+
+  document.getElementById("r-wpm").textContent = wpm;
+  document.getElementById("r-acc").textContent = acc + "%";
+  document.getElementById("r-correct").textContent = correct;
+  document.getElementById("r-wrong").textContent = wrong;
+
+  const rank = [...RANKS].reverse().find(r => wpm >= r.min) || RANKS[0];
+  const badge = document.getElementById("r-rank");
+  badge.textContent = rank.label;
+  badge.style.background = rank.bg;
+  badge.style.color = rank.color;
+
+  setTimeout(() => show("result"), 500);
+}
+
+function startGame() {
+  current = 0; correct = 0; wrong = 0;
+  started = false; finished = false;
+  clearInterval(timerInterval);
+
+  const cfg = LEVELS[level];
+  timeLeft = cfg.time;
+  totalTime = cfg.time;
+
+  words = buildWordList();
+  show("game");
+  renderWords();
+  updateStats();
+
+  const inp = document.getElementById("type-input");
+  inp.value = "";
+  inp.disabled = false;
+  inp.focus();
+  document.getElementById("game-hint").textContent = "Space or Enter to confirm · Backspace on empty to go back";
+}
+
+// Level selection
+document.querySelectorAll(".level-card").forEach(card => {
+  card.addEventListener("click", () => {
+    document.querySelectorAll(".level-card").forEach(c => c.classList.remove("selected"));
+    card.classList.add("selected");
+    level = card.dataset.level;
+  });
+});
+
+document.getElementById("start-btn").addEventListener("click", startGame);
+document.getElementById("retry-btn").addEventListener("click", startGame);
+document.getElementById("menu-btn").addEventListener("click", () => {
+  clearInterval(timerInterval);
+  show("menu");
+});
+
+// Typing logic
+const inp = document.getElementById("type-input");
+
+inp.addEventListener("input", function () {
+  if (finished) return;
+
+  if (!started) {
+    started = true;
+    startTimer();
+    document.getElementById("game-hint").textContent = "Keep going!";
+  }
+
+  const val = this.value;
+  const target = words[current] || "";
+  const el = document.getElementById("w" + current);
+  if (!el) return;
+
+  el.classList.remove("active", "wrong");
+  if (val.length > 0 && !target.startsWith(val)) {
+    el.classList.add("active", "wrong");
+  } else {
+    el.classList.add("active");
+  }
+});
+
+inp.addEventListener("keydown", function (e) {
+  if (finished) return;
+
+  if (e.key === " " || e.key === "Enter") {
+    e.preventDefault();
+    const val = this.value.trim();
+    if (!val) return;
+
+    const target = words[current] || "";
+    if (val === target) correct++;
+    else wrong++;
+
+    current++;
+    this.value = "";
+
+    if (current >= words.length) { endGame(); return; }
+
+    renderWords();
+    scrollToCurrent();
+    updateStats();
+  }
+
+  if (e.key === "Backspace" && this.value === "" && current > 0) {
+    current--;
+    renderWords();
+    scrollToCurrent();
+    const prevEl = document.getElementById("w" + current);
+    if (prevEl) prevEl.classList.add("active");
+  }
+});
+</script>
+</body>
+</html>
